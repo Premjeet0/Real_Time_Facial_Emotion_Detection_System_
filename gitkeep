@@ -1,0 +1,2 @@
+# Place your trained face_model.h5 here.
+# Train it by running: python train_model.py

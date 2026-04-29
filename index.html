@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmoSense — Real-Time Emotion Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HEADER ════════════════════════════════ -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">◉</span>
+    <span class="logo-text">EmoSense</span>
+  </div>
+  <nav>
+    <a href="#webcam-section" class="nav-link">Live Cam</a>
+    <a href="#upload-section" class="nav-link">Upload</a>
+    <a href="#about-section" class="nav-link">About</a>
+  </nav>
+  <div class="model-badge {% if not model_ready %}badge-warning{% endif %}">
+    {% if model_ready %}
+      <span class="dot dot-green"></span> Model Ready
+    {% else %}
+      <span class="dot dot-red"></span> Model Missing
+    {% endif %}
+  </div>
+</header>
+
+<!-- ═══════════════════════════════ HERO ═════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-content">
+    <div class="hero-tag">CNN · OpenCV · TensorFlow · Flask</div>
+    <h1>Read emotions<br /><em>in real&nbsp;time.</em></h1>
+    <p class="hero-sub">
+      A deep-learning pipeline that detects faces and classifies 7 emotions —
+      Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral.
+    </p>
+    <div class="hero-cta">
+      <a href="#webcam-section" class="btn btn-primary">▶ Open Webcam</a>
+      <a href="#upload-section" class="btn btn-outline">↑ Upload Image</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="face-demo">
+      <div class="scan-line"></div>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="demo-emoji" id="demo-emoji">😊</div>
+      <div class="demo-label" id="demo-label">Happy</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ LIVE WEBCAM SECTION ══════════════════════════════ -->
+<section id="webcam-section" class="section">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2>Live Webcam</h2>
+    <p>Your browser captures video; frames are sent to the server for analysis.</p>
+  </div>
+
+  <div class="webcam-grid">
+    <!-- Camera Panel -->
+    <div class="card camera-card">
+      <div class="card-toolbar">
+        <span class="toolbar-title">📷 Camera Feed</span>
+        <span class="fps-counter" id="fps-display">0 fps</span>
+      </div>
+      <div class="video-wrapper">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <canvas id="webcam-canvas"></canvas>
+        <div class="overlay-text" id="cam-overlay">Click "Start Camera"</div>
+      </div>
+      <div class="cam-controls">
+        <button class="btn btn-primary" id="start-cam-btn" onclick="startCamera()">▶ Start Camera</button>
+        <button class="btn btn-danger" id="stop-cam-btn" onclick="stopCamera()" disabled>■ Stop</button>
+        <button class="btn btn-outline" id="snapshot-btn" onclick="takeSnapshot()" disabled>📸 Snapshot</button>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="card results-card">
+      <div class="card-toolbar">
+        <span class="toolbar-title">🧠 Analysis</span>
+        <span class="live-badge" id="live-badge">IDLE</span>
+      </div>
+      <div class="result-main" id="result-main">
+        <div class="result-placeholder">
+          <div class="placeholder-icon">◉</div>
+          <p>Waiting for camera…</p>
+        </div>
+      </div>
+      <div class="bars-section" id="bars-section" style="display:none">
+        <div class="bars-title">Confidence Breakdown</div>
+        <div id="confidence-bars"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ UPLOAD SECTION ═══════════════════════════════════ -->
+<section id="upload-section" class="section section-alt">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2>Upload Image</h2>
+    <p>Drop or select an image — works anywhere, no webcam needed.</p>
+  </div>
+
+  <div class="upload-grid">
+    <div class="card upload-card">
+      <div class="drop-zone" id="drop-zone"
+           ondragover="event.preventDefault()"
+           ondragleave="dropLeave()"
+           ondragenter="dropEnter()"
+           ondrop="handleDrop(event)">
+        <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFile(event)" />
+        <div class="drop-icon">↑</div>
+        <p class="drop-text">Drag &amp; drop image here</p>
+        <p class="drop-sub">or</p>
+        <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">Browse File</button>
+        <p class="drop-hint">JPG · PNG · WEBP · up to 16 MB</p>
+      </div>
+      <div class="preview-area" id="preview-area" style="display:none">
+        <img id="preview-img" src="" alt="Preview" />
+        <button class="btn btn-sm btn-outline clear-btn" onclick="clearUpload()">✕ Clear</button>
+      </div>
+      <button class="btn btn-primary analyse-btn" id="analyse-btn" onclick="analyseUpload()" disabled>
+        Analyse Image
+      </button>
+    </div>
+
+    <div class="card upload-results-card" id="upload-results-card">
+      <div class="upload-result-placeholder">
+        <div class="placeholder-icon">🖼</div>
+        <p>Upload an image to see results</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ ABOUT SECTION ════════════════════════════════════ -->
+<section id="about-section" class="section">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2>How It Works</h2>
+  </div>
+  <div class="pipeline-steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h3>Face Detection</h3>
+        <p>OpenCV Haar Cascade locates faces in the frame in milliseconds.</p>
+      </div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h3>Preprocessing</h3>
+        <p>Each face is cropped, converted to 48×48 grayscale, and normalised.</p>
+      </div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h3>CNN Inference</h3>
+        <p>A 3-block CNN trained on FER2013 predicts one of 7 emotion classes.</p>
+      </div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h3>Display</h3>
+        <p>Label, emoji, and confidence score are overlaid on the annotated image.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="emotions-grid">
+    {% for emoji, label in [("😠","Angry"),("🤢","Disgust"),("😨","Fear"),("😊","Happy"),("😢","Sad"),("😲","Surprise"),("😐","Neutral")] %}
+    <div class="emotion-chip">
+      <span class="chip-emoji">{{ emoji }}</span>
+      <span class="chip-label">{{ label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FOOTER ════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <span class="footer-logo">◉ EmoSense</span>
+    <span class="footer-copy">Built with TensorFlow · OpenCV · Flask</span>
+    <a href="https://github.com" class="footer-gh" target="_blank">GitHub ↗</a>
+  </div>
+</footer>
+
+<!-- Loading Spinner -->
+<div class="spinner-overlay" id="spinner" style="display:none">
+  <div class="spinner-box">
+    <div class="spinner-ring"></div>
+    <p id="spinner-msg">Analysing…</p>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
